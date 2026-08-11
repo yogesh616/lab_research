@@ -5,6 +5,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { connectDB } = require('./db');
 const routes = require('./routes');
+const path = require("path");
 
 const app = express();
 
@@ -13,6 +14,8 @@ app.use(helmet());
 
 // Only trust the immediate load balancer, prevents IP spoofing
 app.set('trust proxy', 1);
+
+app.use(express.static(path.join(__dirname, "dist")));
 
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173',
@@ -25,12 +28,19 @@ const apiLimiter = rateLimit({
   max: 100,
   message: { success: false, error: 'Too many requests, please try again later.' }
 });
+
+
 app.use('/api/', apiLimiter);
 
 app.use(express.json());
 
 // Mount routes
 app.use('/api', routes);
+
+
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "dist", "index.html"));
+});
 
 const PORT = process.env.PORT || 5000;
 
